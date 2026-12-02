@@ -109,6 +109,10 @@ Fs/4 [Complex down conversion](https://en.wikipedia.org/wiki/Digital_down_conver
 
 [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation) approximations.
 
+### [log2.hh](log2.hh)
+
+[Binary logarithm](https://en.wikipedia.org/wiki/Binary_logarithm) approximations for float and double, from the exponent of the [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) number and a short series of the [inverse hyperbolic tangent](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions) for its mantissa, cheap enough to take of every bin of a spectrum.
+
 ### [sincos.hh](sincos.hh)
 
 [Sine and cosine](https://en.wikipedia.org/wiki/Sine_and_cosine) approximations for any argument, with the [argument reduced](https://en.wikipedia.org/wiki/Trigonometric_functions#Argument_reduction) to a quarter of the [unit circle](https://en.wikipedia.org/wiki/Unit_circle).
