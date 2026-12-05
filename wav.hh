@@ -47,88 +47,71 @@ class ReadWAV : public ReadPCM<TYPE>
 		u.i = value;
 		return u.f;
 	}
-public:
-	ReadWAV(const char *name) : is(name, std::ios::binary),
-		bits_(0), bytes(0), rate_(0), channels_(0), frames_(-1), offset(0), factor(1)
+	bool header()
 	{
 		char ChunkID[4];
 		is.read(ChunkID, 4);
 		if (cmp4("RIFF", ChunkID))
-			return;
+			return false;
 		int ChunkSize = readLE(4);
 		char Format[4];
 		is.read(Format, 4);
 		if (cmp4("WAVE", Format))
-			return;
-		char Subchunk1ID[4];
-		is.read(Subchunk1ID, 4);
-		if (cmp4("fmt ", Subchunk1ID))
-			return;
-		int Subchunk1Size = readLE(4);
-		if (Subchunk1Size != 16 && Subchunk1Size != 18)
-			return;
-		int AudioFormat = readLE(2);
-		if (AudioFormat != 1 && AudioFormat != 3)
-			return;
-		channels_ = readLE(2);
-		rate_ = readLE(4);
-		int ByteRate = readLE(4);
-		int BlockAlign = readLE(2);
-		bits_ = readLE(2);
-		if (bits_ != 8 && bits_ != 16 && bits_ != 32)
-			return;
-		if ((bits_ == 8 || bits_ == 16) && AudioFormat != 1)
-			return;
-		if (bits_ == 32 && AudioFormat != 3)
-			return;
-		bytes = bits_ / 8;
-		if (bytes * channels_ != BlockAlign)
-			return;
-		if (rate_ * bytes * channels_ != ByteRate)
-			return;
-		if (Subchunk1Size == 18) {
-			int ExtSize = readLE(2);
-			if (ExtSize != 0)
-				return;
+			return false;
+		int AudioFormat = 0, channels = 0, rate = 0, ByteRate = 0, BlockAlign = 0, bits = 0, DataSize = 0;
+		while (true) {
 			char SubchunkID[4];
 			is.read(SubchunkID, 4);
-			if (cmp4("fact", SubchunkID))
-				return;
 			int SubchunkSize = readLE(4);
-			if (SubchunkSize != 4)
-				return;
-			frames_ = readLE(4);
-		}
-		char Subchunk2ID[4];
-		is.read(Subchunk2ID, 4);
-		if (cmp4("data", Subchunk2ID))
-			return;
-		int Subchunk2Size = readLE(4);
-		int overhead = bits_ == 32 ? 58 : 44;
-		if (Subchunk2Size <= 0 || ChunkSize <= 0) {
-			frames_ = -1;
-		} else {
-			if (Subchunk2Size + overhead - 8 != ChunkSize)
-				return;
-			if (Subchunk1Size == 16)
-				frames_ = Subchunk2Size / (bytes * channels_);
-		}
-		switch (bits_) {
-			case 8:
-				offset = 128;
-				factor = 127;
+			if (!is.good())
+				return false;
+			if (!cmp4("data", SubchunkID)) {
+				DataSize = SubchunkSize;
 				break;
-			case 16:
-				offset = 0;
-				factor = 32767;
-				break;
-			case 32:
-				offset = 0;
-				factor = 1;
-				break;
-			default:
-				return;
+			}
+			if (SubchunkSize < 0)
+				return false;
+			int rest = SubchunkSize + (SubchunkSize & 1);
+			if (!cmp4("fmt ", SubchunkID)) {
+				if (SubchunkSize < 16)
+					return false;
+				AudioFormat = readLE(2);
+				channels = readLE(2);
+				rate = readLE(4);
+				ByteRate = readLE(4);
+				BlockAlign = readLE(2);
+				bits = readLE(2);
+				rest -= 16;
+			}
+			is.ignore(rest);
 		}
+		if (channels < 1 || rate < 1)
+			return false;
+		if (!((AudioFormat == 1 && (bits == 8 || bits == 16)) || (AudioFormat == 3 && bits == 32)))
+			return false;
+		if (bits / 8 * channels != BlockAlign || rate * BlockAlign != ByteRate)
+			return false;
+		bytes = bits / 8;
+		bits_ = bits;
+		rate_ = rate;
+		channels_ = channels;
+		if (DataSize > 0 && ChunkSize > 0)
+			frames_ = DataSize / BlockAlign;
+		if (bits == 8) {
+			offset = 128;
+			factor = 127;
+		} else if (bits == 16) {
+			factor = 32767;
+		}
+		return true;
+	}
+public:
+	// skips the chunks it doesn't know, and fails the stream on a header it can't read
+	ReadWAV(const char *name) : is(name, std::ios::binary),
+		bits_(0), bytes(0), rate_(0), channels_(0), frames_(-1), offset(0), factor(1)
+	{
+		if (!header())
+			is.setstate(std::ios::failbit);
 	}
 	void read(TYPE *buf, int num, int stride = -1)
 	{
