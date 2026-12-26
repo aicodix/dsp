@@ -237,6 +237,9 @@ Faster alternative (no Inf/NaN handling) to the std::complex implementation.
 
 Mixed-radix [decimation-in-time](https://en.wikipedia.org/wiki/Cooley%E2%80%93Tukey_FFT_algorithm) [fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform)
 
+For real signals, ```RealToHalfComplexTransform``` and its inverse ```HalfComplexToRealTransform``` only need a complex transform of half the size.
+Bins zero and ```BINS/2``` are halved, and there and back again scales by ```BINS```, as with the complex ones.
+
 ### [utils.hh](utils.hh)
 
 Some everyday helpers:

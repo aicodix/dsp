@@ -1160,5 +1160,39 @@ public:
 	}
 };
 
+// the inverse, scaled by BINS: expects bins zero and BINS/2 halved, as they come
+// from RealToHalfComplexTransform, and ignores their imaginary parts
+template <int BINS, typename TYPE>
+class HalfComplexToRealTransform
+{
+	static_assert(BINS%2==0, "BINS must be even");
+	static const int N = BINS / 2;
+	TYPE factors[N];
+	TYPE A[N], B[N];
+	TYPE temp[N];
+public:
+	typedef typename TYPE::value_type value_type;
+	HalfComplexToRealTransform()
+	{
+		for (int n = 0; n < N; ++n)
+			factors[n] = TYPE(UnitCircle<value_type>::cos(n, N), UnitCircle<value_type>::sin(n, N));
+		for (int n = 0; n < N; ++n) {
+			TYPE sincos(
+				-UnitCircle<value_type>::sin(n, BINS),
+				UnitCircle<value_type>::cos(n, BINS)
+			);
+			A[n] = TYPE(1) + sincos;
+			B[n] = TYPE(1) - sincos;
+		}
+	}
+	inline void operator ()(value_type *out, const TYPE *in)
+	{
+		temp[0] = value_type(2) * TYPE(in[0].real() + in[N].real(), in[0].real() - in[N].real());
+		for (int i = 1; i < N; ++i)
+			temp[i] = in[i]*A[i] + conj(in[N-i])*B[i];
+		FFT::Dit<FFT::split(N), N, 1, TYPE, 1>::dit(reinterpret_cast<TYPE *>(out), temp, factors);
+	}
+};
+
 }
 
