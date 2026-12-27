@@ -237,6 +237,8 @@ Faster alternative (no Inf/NaN handling) to the std::complex implementation.
 
 Mixed-radix [decimation-in-time](https://en.wikipedia.org/wiki/Cooley%E2%80%93Tukey_FFT_algorithm) [fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform)
 
+The factors 2, 3, 4, 5, 7 and 8 have their own butterflies, larger prime factors up to 127 share a generic one, whose cost grows with the size of the prime.
+
 For real signals, ```RealToHalfComplexTransform``` and its inverse ```HalfComplexToRealTransform``` only need a complex transform of half the size.
 Bins zero and ```BINS/2``` are halved, and there and back again scales by ```BINS```, as with the complex ones.
 

@@ -82,6 +82,11 @@ void sizes(VALUE limit)
 	test<960>(limit);
 	test<1024>(limit);
 	test<2 * 11 * 13 * 17>(limit);
+	test<2 * 19 * 23>(limit);
+	test<4 * 29 * 31>(limit);
+	test<2 * 11 * 11>(limit);
+	test<8 * 5 * 53>(limit);
+	test<2 * 127>(limit);
 	test<6000>(limit);
 }
 
